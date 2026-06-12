@@ -1,0 +1,1011 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Coverage Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<style>
+:root{
+  --bg:#181818;
+  --panel:#1f1f1f;
+  --card:#242424;
+  --border:#333;
+  --text:#eee;
+  --muted:#999;
+  --accent:#c9a227; /* stout-gold */
+  --accent2:#3c8d5a; /* mat-green */
+  --gold:#c9a227;
+  --radius:10px;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html,body{font-family:'Outfit',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;}
+body{font-size:15px;line-height:1.4;padding-bottom:70px;}
+.mono{font-family:'JetBrains Mono',monospace;}
+
+/* Header */
+header{
+  background:var(--panel);
+  border-bottom:1px solid var(--border);
+  padding:18px 16px 14px;
+  position:sticky;top:0;z-index:10;
+}
+.brand{display:flex;align-items:center;gap:10px;}
+.brand-mark{
+  width:36px;height:36px;border-radius:8px;
+  background:linear-gradient(135deg,var(--accent),#a8841c);
+  display:flex;align-items:center;justify-content:center;
+  font-weight:800;font-size:17px;color:#181818;flex-shrink:0;
+  font-family:'JetBrains Mono',monospace;
+}
+.brand-text h1{font-size:17px;font-weight:700;letter-spacing:.3px;}
+.brand-text p{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1.5px;margin-top:1px;}
+
+/* Main */
+main{padding:16px;max-width:560px;margin:0 auto;}
+.view{display:none;}
+.view.active{display:block;}
+
+.section-title{
+  font-size:12px;text-transform:uppercase;letter-spacing:1.5px;
+  color:var(--muted);margin:18px 0 10px;font-weight:600;
+}
+.section-title:first-child{margin-top:0;}
+
+/* Cards */
+.card{
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  padding:14px;
+  margin-bottom:10px;
+}
+.class-card{display:flex;align-items:center;gap:12px;}
+.class-time{
+  font-family:'JetBrains Mono',monospace;
+  font-size:13px;font-weight:600;
+  color:var(--gold);
+  min-width:64px;line-height:1.25;
+}
+.class-time small{display:block;color:var(--muted);font-size:10px;font-weight:400;}
+.class-info{flex:1;min-width:0;}
+.class-info .name{font-weight:600;font-size:14.5px;}
+.class-info .loc{color:var(--muted);font-size:12px;margin-top:2px;}
+.tag{
+  display:inline-block;font-size:10px;text-transform:uppercase;
+  letter-spacing:.8px;padding:2px 7px;border-radius:5px;
+  font-weight:700;margin-top:4px;
+}
+.tag.adhoc{background:rgba(60,141,90,.18);color:var(--accent2);}
+.tag.covered{background:rgba(217,56,44,.18);color:#d9382c;}
+.tag.recurring{background:rgba(201,162,39,.15);color:var(--gold);}
+
+.card-actions{display:flex;gap:6px;flex-shrink:0;}
+.icon-btn{
+  width:32px;height:32px;border-radius:8px;border:1px solid var(--border);
+  background:transparent;color:var(--muted);display:flex;align-items:center;
+  justify-content:center;cursor:pointer;font-size:13px;transition:.15s;
+}
+.icon-btn:hover{color:var(--text);border-color:var(--accent);}
+.icon-btn.active{color:#d9382c;border-color:#d9382c;background:rgba(217,56,44,.1);}
+
+.empty{
+  text-align:center;color:var(--muted);font-size:13px;
+  padding:30px 10px;border:1px dashed var(--border);border-radius:var(--radius);
+}
+
+/* Buttons */
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  background:var(--accent);color:#181818;border:none;border-radius:var(--radius);
+  padding:12px 16px;font-size:14px;font-weight:600;cursor:pointer;
+  width:100%;transition:.15s;font-family:inherit;
+}
+.btn:hover{background:#b88f22;}
+.btn.secondary{background:transparent;border:1px solid var(--border);color:var(--text);}
+.btn.secondary:hover{border-color:var(--accent2);}
+.btn.small{width:auto;padding:9px 14px;font-size:13px;}
+.btn-row{display:flex;gap:8px;}
+.btn-row .btn{flex:1;}
+
+/* Forms */
+.field{margin-bottom:12px;}
+.field label{display:block;font-size:12px;color:var(--muted);margin-bottom:5px;font-weight:500;text-transform:uppercase;letter-spacing:.8px;}
+.field input,.field select{
+  width:100%;background:var(--panel);border:1px solid var(--border);
+  border-radius:8px;color:var(--text);padding:11px 12px;font-size:14px;
+  font-family:inherit;
+}
+.field input:focus,.field select:focus{outline:none;border-color:var(--accent);}
+.day-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;}
+.day-chip{
+  text-align:center;padding:8px 0;border-radius:8px;border:1px solid var(--border);
+  font-size:11px;font-weight:600;cursor:pointer;color:var(--muted);
+}
+.day-chip.sel{background:var(--accent);color:#fff;border-color:var(--accent);}
+
+/* Modal */
+.modal-overlay{
+  position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:100;
+  display:none;align-items:flex-end;justify-content:center;
+}
+.modal-overlay.open{display:flex;}
+.modal{
+  background:var(--panel);border-radius:16px 16px 0 0;width:100%;max-width:560px;
+  padding:18px 16px 24px;max-height:88vh;overflow-y:auto;
+  border-top:1px solid var(--border);
+  animation:slideUp .2s ease;
+}
+@keyframes slideUp{from{transform:translateY(20px);opacity:0}to{transform:translateY(0);opacity:1}}
+.modal h2{font-size:16px;margin-bottom:14px;font-weight:700;}
+.modal-close{
+  position:absolute;top:12px;right:14px;background:none;border:none;color:var(--muted);
+  font-size:18px;cursor:pointer;
+}
+
+/* Month nav */
+.month-nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;}
+.month-nav h2{font-size:17px;font-weight:700;}
+.month-nav button{
+  width:34px;height:34px;border-radius:8px;border:1px solid var(--border);
+  background:transparent;color:var(--text);cursor:pointer;
+}
+
+/* Stats */
+.stats-row{display:flex;gap:8px;margin-bottom:14px;}
+.stat{
+  flex:1;background:var(--card);border:1px solid var(--border);border-radius:var(--radius);
+  padding:12px;text-align:center;
+}
+.stat .num{font-family:'JetBrains Mono',monospace;font-size:22px;font-weight:700;color:var(--gold);}
+.stat .lbl{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-top:3px;}
+
+/* Bottom nav */
+nav.bottom{
+  position:fixed;bottom:0;left:0;right:0;background:var(--panel);
+  border-top:1px solid var(--border);display:flex;z-index:20;
+  padding-bottom:env(safe-area-inset-bottom);
+}
+nav.bottom button{
+  flex:1;background:none;border:none;color:var(--muted);padding:10px 0 8px;
+  display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10px;
+  font-weight:600;cursor:pointer;letter-spacing:.5px;text-transform:uppercase;
+  font-family:inherit;
+}
+nav.bottom button i{font-size:17px;}
+nav.bottom button.active{color:var(--accent);}
+
+/* Export preview */
+.export-output{
+  background:var(--panel);border:1px solid var(--border);border-radius:8px;
+  padding:12px;font-family:'JetBrains Mono',monospace;font-size:12px;
+  white-space:pre-wrap;max-height:280px;overflow-y:auto;margin-top:10px;
+  line-height:1.6;
+}
+.toggle-row{display:flex;align-items:center;justify-content:space-between;
+  padding:10px 0;border-bottom:1px solid var(--border);}
+.toggle-row:last-child{border-bottom:none;}
+.switch{position:relative;width:42px;height:24px;}
+.switch input{opacity:0;width:0;height:0;}
+.slider{position:absolute;inset:0;background:var(--border);border-radius:24px;cursor:pointer;transition:.2s;}
+.slider:before{content:'';position:absolute;width:18px;height:18px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s;}
+input:checked + .slider{background:var(--accent2);}
+input:checked + .slider:before{transform:translateX(18px);}
+
+.toast{
+  position:fixed;bottom:80px;left:50%;transform:translateX(-50%);
+  background:var(--card);border:1px solid var(--accent2);color:var(--text);
+  padding:10px 18px;border-radius:8px;font-size:13px;z-index:200;
+  opacity:0;transition:opacity .25s;pointer-events:none;
+}
+.toast.show{opacity:1;}
+
+#fileImportInput{display:none;}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="brand-mark">S</div>
+    <div class="brand-text">
+      <h1>Coverage Tracker</h1>
+      <p>Class Schedule &amp; Payroll Log</p>
+    </div>
+  </div>
+</header>
+
+<main>
+
+  <!-- HOME VIEW -->
+  <div class="view active" id="view-home">
+    <div class="month-nav">
+      <button onclick="shiftWeek(-1)"><i class="fa-solid fa-chevron-left"></i></button>
+      <h2 id="weekLabel">This Week</h2>
+      <button onclick="shiftWeek(1)"><i class="fa-solid fa-chevron-right"></i></button>
+    </div>
+    <div id="weekList"></div>
+  </div>
+
+  <!-- RECURRING VIEW -->
+  <div class="view" id="view-recurring">
+    <div class="section-title">Weekly Schedule</div>
+    <div id="recurringList"></div>
+    <button class="btn" style="margin-top:8px" onclick="openRecurringModal()"><i class="fa-solid fa-plus"></i> Add Recurring Class</button>
+  </div>
+
+  <!-- ADD COVERAGE VIEW -->
+  <div class="view" id="view-add">
+    <div class="section-title">Add Ad-hoc Coverage</div>
+    <div class="card">
+      <div class="field">
+        <label>Date</label>
+        <input type="date" id="adhocDate">
+      </div>
+      <div class="field">
+        <label>Class Name</label>
+        <input type="text" id="adhocName" placeholder="e.g. No-Gi Fundamentals">
+      </div>
+      <div class="btn-row">
+        <div class="field" style="flex:1">
+          <label>Start Time</label>
+          <input type="time" id="adhocStart" onchange="autoEndTime('adhocStart','adhocEnd')">
+        </div>
+        <div class="field" style="flex:1">
+          <label>End Time</label>
+          <input type="time" id="adhocEnd">
+        </div>
+      </div>
+      <div class="field">
+        <label>Location</label>
+        <input type="text" id="adhocLocation" placeholder="e.g. Main Mat Room">
+      </div>
+      <div class="field">
+        <label>Note (optional)</label>
+        <input type="text" id="adhocNote" placeholder="e.g. Covering for Coach Mike">
+      </div>
+      <button class="btn" onclick="addAdhoc()"><i class="fa-solid fa-plus"></i> Add Coverage</button>
+    </div>
+
+    <div class="section-title">Recent Ad-hoc Coverage</div>
+    <div id="adhocList"></div>
+  </div>
+
+  <!-- EXPORT VIEW -->
+  <div class="view" id="view-export">
+    <div class="section-title">Monthly Export</div>
+    <div class="card">
+      <div class="field">
+        <label>Month</label>
+        <input type="month" id="exportMonth">
+      </div>
+      <div class="toggle-row">
+        <div>
+          <div style="font-weight:600;font-size:13.5px">Coverages only</div>
+          <div style="font-size:11px;color:var(--muted)">Only ad-hoc fill-ins (excludes your regular recurring classes)</div>
+        </div>
+        <label class="switch"><input type="checkbox" id="coveragesOnly"><span class="slider"></span></label>
+      </div>
+      <div class="btn-row" style="margin-top:14px">
+        <button class="btn secondary" onclick="generateExport('text')"><i class="fa-solid fa-align-left"></i> Plain Text</button>
+        <button class="btn secondary" onclick="generateExport('csv')"><i class="fa-solid fa-file-csv"></i> CSV</button>
+      </div>
+      <div id="exportOutput" class="export-output" style="display:none"></div>
+      <div class="btn-row" id="exportDownloadRow" style="display:none;margin-top:10px">
+        <button class="btn" onclick="downloadExport()"><i class="fa-solid fa-download"></i> Download File</button>
+        <button class="btn secondary" onclick="copyExport()"><i class="fa-solid fa-copy"></i> Copy</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PROFILE VIEW -->
+  <div class="view" id="view-profile">
+    <div class="section-title">Profile</div>
+    <div class="card">
+      <div class="field">
+        <label>Instructor Name</label>
+        <input type="text" id="instructorName" placeholder="Your name" onchange="saveProfileField()">
+      </div>
+      <div class="field">
+        <label>Default Location</label>
+        <input type="text" id="defaultLocation" placeholder="e.g. StoutPGH Monroeville" onchange="saveProfileField()">
+      </div>
+    </div>
+
+    <div class="section-title">Backup &amp; Transfer</div>
+    <div class="card">
+      <p style="font-size:12.5px;color:var(--muted);margin-bottom:12px">
+        Export your full schedule and history to move it to another device, or import a previously saved file.
+      </p>
+      <div class="btn-row">
+        <button class="btn" onclick="exportProfile()"><i class="fa-solid fa-download"></i> Export Profile</button>
+        <button class="btn secondary" onclick="document.getElementById('fileImportInput').click()"><i class="fa-solid fa-upload"></i> Import Profile</button>
+      </div>
+      <input type="file" id="fileImportInput" accept="application/json">
+    </div>
+
+    <div class="section-title">Data</div>
+    <div class="card">
+      <button class="btn secondary" onclick="clearAllData()" style="color:#d9382c;border-color:#d9382c">
+        <i class="fa-solid fa-trash"></i> Clear All Data
+      </button>
+    </div>
+  </div>
+
+</main>
+
+<!-- Recurring Modal -->
+<div class="modal-overlay" id="recurringModalOverlay">
+  <div class="modal">
+    <button class="modal-close" onclick="closeRecurringModal()"><i class="fa-solid fa-xmark"></i></button>
+    <h2 id="recurringModalTitle">Add Recurring Class</h2>
+    <div class="field">
+      <label>Days of Week</label>
+      <div class="day-grid" id="dayGrid">
+        <div class="day-chip" data-day="0">Sun</div>
+        <div class="day-chip" data-day="1">Mon</div>
+        <div class="day-chip" data-day="2">Tue</div>
+        <div class="day-chip" data-day="3">Wed</div>
+        <div class="day-chip" data-day="4">Thu</div>
+        <div class="day-chip" data-day="5">Fri</div>
+        <div class="day-chip" data-day="6">Sat</div>
+      </div>
+    </div>
+    <div class="field">
+      <label>Class Name</label>
+      <input type="text" id="recClassName" placeholder="e.g. Gi Fundamentals">
+    </div>
+    <div class="btn-row">
+      <div class="field" style="flex:1">
+        <label>Start Time</label>
+        <input type="time" id="recStart" onchange="autoEndTime('recStart','recEnd')">
+      </div>
+      <div class="field" style="flex:1">
+        <label>End Time</label>
+        <input type="time" id="recEnd">
+      </div>
+    </div>
+    <div class="field">
+      <label>Location</label>
+      <input type="text" id="recLocation" placeholder="e.g. Main Mat Room">
+    </div>
+    <button class="btn" onclick="saveRecurring()"><i class="fa-solid fa-check"></i> Save</button>
+  </div>
+</div>
+
+<!-- Cover Modal -->
+<div class="modal-overlay" id="coverModalOverlay">
+  <div class="modal">
+    <button class="modal-close" onclick="closeCoverModal()"><i class="fa-solid fa-xmark"></i></button>
+    <h2>Mark as Covered</h2>
+    <p style="font-size:12.5px;color:var(--muted);margin-bottom:12px" id="coverModalDesc"></p>
+    <div class="field">
+      <label>Covered By (optional)</label>
+      <input type="text" id="coverByName" placeholder="e.g. Coach Mike">
+    </div>
+    <div class="btn-row">
+      <button class="btn secondary" onclick="closeCoverModal()">Cancel</button>
+      <button class="btn" onclick="confirmCover()">Mark Covered</button>
+    </div>
+  </div>
+</div>
+
+<!-- Edit Ad-hoc Modal -->
+<div class="modal-overlay" id="editAdhocOverlay">
+  <div class="modal">
+    <button class="modal-close" onclick="closeEditAdhoc()"><i class="fa-solid fa-xmark"></i></button>
+    <h2>Edit Coverage</h2>
+    <div class="field">
+      <label>Date</label>
+      <input type="date" id="editAdhocDate">
+    </div>
+    <div class="field">
+      <label>Class Name</label>
+      <input type="text" id="editAdhocName">
+    </div>
+    <div class="btn-row">
+      <div class="field" style="flex:1">
+        <label>Start Time</label>
+        <input type="time" id="editAdhocStart">
+      </div>
+      <div class="field" style="flex:1">
+        <label>End Time</label>
+        <input type="time" id="editAdhocEnd">
+      </div>
+    </div>
+    <div class="field">
+      <label>Location</label>
+      <input type="text" id="editAdhocLocation">
+    </div>
+    <div class="field">
+      <label>Note (optional)</label>
+      <input type="text" id="editAdhocNote">
+    </div>
+    <div class="btn-row">
+      <button class="btn secondary" onclick="closeEditAdhoc()">Cancel</button>
+      <button class="btn" onclick="saveEditAdhoc()"><i class="fa-solid fa-check"></i> Save</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<nav class="bottom">
+  <button class="active" data-view="home" onclick="switchView('home')"><i class="fa-solid fa-calendar-week"></i>Week</button>
+  <button data-view="recurring" onclick="switchView('recurring')"><i class="fa-solid fa-repeat"></i>Recurring</button>
+  <button data-view="add" onclick="switchView('add')"><i class="fa-solid fa-plus-circle"></i>Coverage</button>
+  <button data-view="export" onclick="switchView('export')"><i class="fa-solid fa-file-export"></i>Export</button>
+  <button data-view="profile" onclick="switchView('profile')"><i class="fa-solid fa-user"></i>Profile</button>
+</nav>
+
+<script>
+/* =========================================================
+   DATA LAYER
+   ========================================================= */
+const STORAGE_KEY = 'jjCoverageTracker';
+const DAY_NAMES = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const DAY_SHORT = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+
+let data = loadData();
+
+function loadData(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(raw) return JSON.parse(raw);
+  }catch(e){}
+  return {
+    profile: { instructorName:'', defaultLocation:'' },
+    recurringClasses: [], // {id, days:[0-6], startTime, endTime, className, location}
+    adHocClasses: [],     // {id, date, startTime, endTime, className, location, note}
+    overrides: []         // {id, recurringId, date, covered:true, coveredBy}
+  };
+}
+function persist(){
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+}
+function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+
+function autoEndTime(startId, endId){
+  const startVal = document.getElementById(startId).value;
+  const endEl = document.getElementById(endId);
+  if(!startVal || endEl.value) return; // don't override a manually-set end time
+  const [h,m] = startVal.split(':').map(Number);
+  const total = (h*60+m+60) % (24*60);
+  const eh = Math.floor(total/60), em = total%60;
+  endEl.value = `${String(eh).padStart(2,'0')}:${String(em).padStart(2,'0')}`;
+}
+
+/* =========================================================
+   NAVIGATION
+   ========================================================= */
+function switchView(name){
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.getElementById('view-'+name).classList.add('active');
+  document.querySelectorAll('nav.bottom button').forEach(b=>b.classList.toggle('active', b.dataset.view===name));
+  if(name==='home') renderWeek();
+  if(name==='recurring') renderRecurring();
+  if(name==='add') renderAdhocList();
+  if(name==='profile') renderProfile();
+  if(name==='export'){
+    const now = new Date();
+    document.getElementById('exportMonth').value = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;
+  }
+}
+
+/* =========================================================
+   TOAST
+   ========================================================= */
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 1800);
+}
+
+/* =========================================================
+   WEEK VIEW
+   ========================================================= */
+let weekOffset = 0;
+
+function getWeekStart(offset){
+  const now = new Date();
+  now.setHours(0,0,0,0);
+  const day = now.getDay();
+  now.setDate(now.getDate() - day + (offset*7));
+  return now;
+}
+
+function fmtDate(d){
+  return d.toLocaleDateString('en-US',{month:'short',day:'numeric'});
+}
+function isoDate(d){
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+
+function shiftWeek(dir){
+  weekOffset += dir;
+  renderWeek();
+}
+
+function fmtTime(t){
+  if(!t) return '';
+  const [h,m] = t.split(':').map(Number);
+  const ampm = h>=12?'PM':'AM';
+  const h12 = h%12===0?12:h%12;
+  return `${h12}:${String(m).padStart(2,'0')} ${ampm}`;
+}
+
+function renderWeek(){
+  const start = getWeekStart(weekOffset);
+  const end = new Date(start); end.setDate(end.getDate()+6);
+  document.getElementById('weekLabel').textContent =
+    weekOffset===0 ? 'This Week' : `${fmtDate(start)} – ${fmtDate(end)}`;
+
+  const items = [];
+  for(let i=0;i<7;i++){
+    const d = new Date(start); d.setDate(start.getDate()+i);
+    const iso = isoDate(d);
+    const dow = d.getDay();
+
+    // recurring instances
+    data.recurringClasses.forEach(rc=>{
+      if(rc.days.includes(dow)){
+        const ov = data.overrides.find(o=>o.recurringId===rc.id && o.date===iso);
+        items.push({
+          date: d, iso, startTime: rc.startTime, endTime: rc.endTime,
+          name: rc.className, location: rc.location,
+          type:'recurring', recurringId: rc.id,
+          covered: !!(ov && ov.covered), coveredBy: ov?ov.coveredBy:null
+        });
+      }
+    });
+    // adhoc
+    data.adHocClasses.filter(a=>a.date===iso).forEach(a=>{
+      items.push({
+        date:d, iso, startTime:a.startTime, endTime:a.endTime,
+        name:a.className, location:a.location, type:'adhoc', note:a.note, adhocId:a.id
+      });
+    });
+  }
+  items.sort((a,b)=> a.iso===b.iso ? a.startTime.localeCompare(b.startTime) : a.iso.localeCompare(b.iso));
+
+  const container = document.getElementById('weekList');
+  if(items.length===0){
+    container.innerHTML = `<div class="empty">No classes this week.<br>Add a recurring class or coverage to get started.</div>`;
+    return;
+  }
+
+  let html = '';
+  let lastDate = null;
+  items.forEach(it=>{
+    if(it.iso !== lastDate){
+      html += `<div class="section-title">${it.date.toLocaleDateString('en-US',{weekday:'long', month:'short', day:'numeric'})}</div>`;
+      lastDate = it.iso;
+    }
+    const tag = it.type==='adhoc'
+      ? `<span class="tag adhoc">Ad-hoc${it.note? ' · '+escapeHtml(it.note):''}</span>`
+      : it.covered
+        ? `<span class="tag covered">Covered${it.coveredBy?' by '+escapeHtml(it.coveredBy):''}</span>`
+        : `<span class="tag recurring">Recurring</span>`;
+
+    let actions = '';
+    if(it.type==='recurring'){
+      actions = it.covered
+        ? `<button class="icon-btn active" title="Remove covered mark" onclick="uncover('${it.recurringId}','${it.iso}')"><i class="fa-solid fa-rotate-left"></i></button>`
+        : `<button class="icon-btn" title="Mark covered by someone else" onclick="openCoverModal('${it.recurringId}','${it.iso}','${escapeAttr(it.name)}')"><i class="fa-solid fa-user-group"></i></button>`;
+    } else {
+      actions = `<button class="icon-btn" title="Delete" onclick="deleteAdhoc('${it.adhocId}')"><i class="fa-solid fa-trash"></i></button>`;
+    }
+
+    html += `
+    <div class="card class-card">
+      <div class="class-time">${fmtTime(it.startTime)}<small>${fmtTime(it.endTime)}</small></div>
+      <div class="class-info">
+        <div class="name">${escapeHtml(it.name)}</div>
+        <div class="loc">${escapeHtml(it.location||'')}</div>
+        ${tag}
+      </div>
+      <div class="card-actions">${actions}</div>
+    </div>`;
+  });
+  container.innerHTML = html;
+}
+
+function escapeHtml(s){
+  return (s||'').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function escapeAttr(s){ return escapeHtml(s).replace(/'/g,"\\'"); }
+
+/* =========================================================
+   COVER MODAL (per-instance override)
+   ========================================================= */
+let coverContext = null;
+function openCoverModal(recurringId, iso, name){
+  coverContext = {recurringId, iso};
+  document.getElementById('coverModalDesc').textContent =
+    `Mark "${name}" on ${new Date(iso+'T00:00:00').toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric'})} as covered by someone else. It will be excluded from your monthly export.`;
+  document.getElementById('coverByName').value = '';
+  document.getElementById('coverModalOverlay').classList.add('open');
+}
+function closeCoverModal(){
+  document.getElementById('coverModalOverlay').classList.remove('open');
+  coverContext = null;
+}
+function confirmCover(){
+  if(!coverContext) return;
+  const coveredBy = document.getElementById('coverByName').value.trim();
+  data.overrides.push({id:uid(), recurringId:coverContext.recurringId, date:coverContext.iso, covered:true, coveredBy});
+  persist();
+  closeCoverModal();
+  renderWeek();
+  toast('Marked as covered');
+}
+function uncover(recurringId, iso){
+  data.overrides = data.overrides.filter(o=>!(o.recurringId===recurringId && o.date===iso));
+  persist();
+  renderWeek();
+  toast('Restored to your schedule');
+}
+
+/* =========================================================
+   RECURRING CLASSES
+   ========================================================= */
+let editingRecurringId = null;
+let selectedDays = new Set();
+
+function openRecurringModal(rc){
+  editingRecurringId = rc ? rc.id : null;
+  document.getElementById('recurringModalTitle').textContent = rc ? 'Edit Recurring Class' : 'Add Recurring Class';
+  selectedDays = new Set(rc ? rc.days : []);
+  document.querySelectorAll('#dayGrid .day-chip').forEach(chip=>{
+    chip.classList.toggle('sel', selectedDays.has(Number(chip.dataset.day)));
+    chip.onclick = ()=>{
+      const d = Number(chip.dataset.day);
+      if(selectedDays.has(d)) selectedDays.delete(d); else selectedDays.add(d);
+      chip.classList.toggle('sel');
+    };
+  });
+  document.getElementById('recClassName').value = rc ? rc.className : '';
+  document.getElementById('recStart').value = rc ? rc.startTime : '';
+  document.getElementById('recEnd').value = rc ? rc.endTime : '';
+  document.getElementById('recLocation').value = rc ? rc.location : (data.profile.defaultLocation||'');
+  document.getElementById('recurringModalOverlay').classList.add('open');
+}
+function closeRecurringModal(){
+  document.getElementById('recurringModalOverlay').classList.remove('open');
+  editingRecurringId = null;
+}
+function saveRecurring(){
+  const name = document.getElementById('recClassName').value.trim();
+  const start = document.getElementById('recStart').value;
+  const end = document.getElementById('recEnd').value;
+  const loc = document.getElementById('recLocation').value.trim();
+  if(!name || !start || !end || selectedDays.size===0){
+    toast('Please fill in name, time, and at least one day');
+    return;
+  }
+  if(editingRecurringId){
+    const rc = data.recurringClasses.find(r=>r.id===editingRecurringId);
+    rc.days = [...selectedDays]; rc.className=name; rc.startTime=start; rc.endTime=end; rc.location=loc;
+  } else {
+    data.recurringClasses.push({id:uid(), days:[...selectedDays], className:name, startTime:start, endTime:end, location:loc});
+  }
+  persist();
+  closeRecurringModal();
+  renderRecurring();
+  toast('Saved');
+}
+function deleteRecurring(id){
+  if(!confirm('Delete this recurring class? This cannot be undone.')) return;
+  data.recurringClasses = data.recurringClasses.filter(r=>r.id!==id);
+  data.overrides = data.overrides.filter(o=>o.recurringId!==id);
+  persist();
+  renderRecurring();
+}
+function renderRecurring(){
+  const container = document.getElementById('recurringList');
+  if(data.recurringClasses.length===0){
+    container.innerHTML = `<div class="empty">No recurring classes yet.<br>Add your weekly schedule below.</div>`;
+    return;
+  }
+  let html = '';
+  data.recurringClasses.forEach(rc=>{
+    const days = rc.days.slice().sort().map(d=>DAY_SHORT[d]).join(', ');
+    html += `
+    <div class="card class-card">
+      <div class="class-time">${fmtTime(rc.startTime)}<small>${fmtTime(rc.endTime)}</small></div>
+      <div class="class-info">
+        <div class="name">${escapeHtml(rc.className)}</div>
+        <div class="loc">${escapeHtml(rc.location||'')}</div>
+        <div class="loc" style="color:var(--gold);margin-top:3px">${days}</div>
+      </div>
+      <div class="card-actions">
+        <button class="icon-btn" onclick='openRecurringModal(${JSON.stringify(rc).replace(/'/g,"&#39;")})'><i class="fa-solid fa-pen"></i></button>
+        <button class="icon-btn" onclick="deleteRecurring('${rc.id}')"><i class="fa-solid fa-trash"></i></button>
+      </div>
+    </div>`;
+  });
+  container.innerHTML = html;
+}
+
+/* =========================================================
+   AD-HOC COVERAGE
+   ========================================================= */
+function addAdhoc(){
+  const date = document.getElementById('adhocDate').value;
+  const name = document.getElementById('adhocName').value.trim();
+  const start = document.getElementById('adhocStart').value;
+  const end = document.getElementById('adhocEnd').value;
+  const loc = document.getElementById('adhocLocation').value.trim();
+  const note = document.getElementById('adhocNote').value.trim();
+  if(!date || !name || !start || !end){
+    toast('Please fill in date, name, and times');
+    return;
+  }
+  data.adHocClasses.push({id:uid(), date, className:name, startTime:start, endTime:end, location:loc, note});
+  persist();
+  ['adhocDate','adhocName','adhocStart','adhocEnd','adhocLocation','adhocNote'].forEach(id=>document.getElementById(id).value='');
+  renderAdhocList();
+  toast('Coverage added');
+}
+let editingAdhocId = null;
+function openEditAdhoc(id){
+  const a = data.adHocClasses.find(x=>x.id===id);
+  if(!a) return;
+  editingAdhocId = id;
+  document.getElementById('editAdhocDate').value = a.date;
+  document.getElementById('editAdhocName').value = a.className;
+  document.getElementById('editAdhocStart').value = a.startTime;
+  document.getElementById('editAdhocEnd').value = a.endTime;
+  document.getElementById('editAdhocLocation').value = a.location || '';
+  document.getElementById('editAdhocNote').value = a.note || '';
+  document.getElementById('editAdhocOverlay').classList.add('open');
+}
+function closeEditAdhoc(){
+  document.getElementById('editAdhocOverlay').classList.remove('open');
+  editingAdhocId = null;
+}
+function saveEditAdhoc(){
+  const a = data.adHocClasses.find(x=>x.id===editingAdhocId);
+  if(!a) return;
+  const date = document.getElementById('editAdhocDate').value;
+  const name = document.getElementById('editAdhocName').value.trim();
+  const start = document.getElementById('editAdhocStart').value;
+  const end = document.getElementById('editAdhocEnd').value;
+  if(!date || !name || !start || !end){
+    toast('Please fill in date, name, and times');
+    return;
+  }
+  a.date = date; a.className = name; a.startTime = start; a.endTime = end;
+  a.location = document.getElementById('editAdhocLocation').value.trim();
+  a.note = document.getElementById('editAdhocNote').value.trim();
+  persist();
+  closeEditAdhoc();
+  renderAdhocList();
+  renderWeek();
+  toast('Coverage updated');
+}
+function deleteAdhoc(id){
+  data.adHocClasses = data.adHocClasses.filter(a=>a.id!==id);
+  persist();
+  renderAdhocList();
+  renderWeek();
+}
+function renderAdhocList(){
+  const container = document.getElementById('adhocList');
+  const sorted = [...data.adHocClasses].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,10);
+  if(sorted.length===0){
+    container.innerHTML = `<div class="empty">No ad-hoc coverage logged yet.</div>`;
+    return;
+  }
+  let html = '';
+  sorted.forEach(a=>{
+    const d = new Date(a.date+'T00:00:00');
+    html += `
+    <div class="card class-card">
+      <div class="class-time">${d.toLocaleDateString('en-US',{month:'short',day:'numeric'})}<small>${fmtTime(a.startTime)}</small></div>
+      <div class="class-info">
+        <div class="name">${escapeHtml(a.className)}</div>
+        <div class="loc">${escapeHtml(a.location||'')}${a.note? ' · '+escapeHtml(a.note):''}</div>
+        <span class="tag adhoc">Ad-hoc</span>
+      </div>
+      <div class="card-actions">
+        <button class="icon-btn" onclick="openEditAdhoc('${a.id}')"><i class="fa-solid fa-pen"></i></button>
+        <button class="icon-btn" onclick="deleteAdhoc('${a.id}')"><i class="fa-solid fa-trash"></i></button>
+      </div>
+    </div>`;
+  });
+  container.innerHTML = html;
+}
+
+/* =========================================================
+   MONTHLY EXPORT
+   ========================================================= */
+let lastExport = { content:'', filename:'', mime:'' };
+
+function buildMonthInstances(year, month){
+  // month: 1-12
+  const daysInMonth = new Date(year, month, 0).getDate();
+  const out = [];
+  for(let day=1; day<=daysInMonth; day++){
+    const d = new Date(year, month-1, day);
+    const iso = isoDate(d);
+    const dow = d.getDay();
+
+    data.recurringClasses.forEach(rc=>{
+      if(rc.days.includes(dow)){
+        const ov = data.overrides.find(o=>o.recurringId===rc.id && o.date===iso);
+        if(ov && ov.covered) return; // excluded - someone else covered
+        out.push({
+          date: iso, dateObj:d, startTime:rc.startTime, endTime:rc.endTime,
+          name:rc.className, location:rc.location, type:'Recurring'
+        });
+      }
+    });
+    data.adHocClasses.filter(a=>a.date===iso).forEach(a=>{
+      out.push({
+        date:iso, dateObj:d, startTime:a.startTime, endTime:a.endTime,
+        name:a.className, location:a.location, type:'Coverage', note:a.note
+      });
+    });
+  }
+  out.sort((a,b)=>a.date===b.date ? a.startTime.localeCompare(b.startTime) : a.date.localeCompare(b.date));
+  return out;
+}
+
+function generateExport(format){
+  const monthVal = document.getElementById('exportMonth').value; // YYYY-MM
+  if(!monthVal){ toast('Pick a month'); return; }
+  const [year, month] = monthVal.split('-').map(Number);
+  const coveragesOnly = document.getElementById('coveragesOnly').checked;
+
+  let instances = buildMonthInstances(year, month);
+  if(coveragesOnly) instances = instances.filter(i=>i.type==='Coverage');
+
+  const monthLabel = new Date(year, month-1, 1).toLocaleDateString('en-US',{month:'long',year:'numeric'});
+  const instructor = data.profile.instructorName || 'Instructor';
+
+  let content = '';
+  let filename = '';
+  let mime = '';
+
+  if(instances.length===0){
+    document.getElementById('exportOutput').style.display='block';
+    document.getElementById('exportOutput').textContent = 'No classes found for this month.';
+    document.getElementById('exportDownloadRow').style.display='none';
+    return;
+  }
+
+  if(format==='csv'){
+    const rows = [['Date','Day','Class','Start Time','End Time','Location','Type']];
+    instances.forEach(i=>{
+      rows.push([
+        i.date,
+        i.dateObj.toLocaleDateString('en-US',{weekday:'short'}),
+        i.name, fmtTime(i.startTime), fmtTime(i.endTime), i.location||'', i.type
+      ]);
+    });
+    content = rows.map(r=>r.map(csvEscape).join(',')).join('\n');
+    filename = `coverage-${monthVal}${coveragesOnly?'-coverages':''}.csv`;
+    mime = 'text/csv';
+  } else {
+    const totalHours = instances.reduce((sum,i)=>sum + durationHours(i.startTime,i.endTime), 0);
+    let lines = [];
+    lines.push(`${monthLabel} — ${coveragesOnly?'Coverage Log':'Class Coverage'}`);
+    lines.push(`Instructor: ${instructor}`);
+    lines.push('-'.repeat(40));
+    instances.forEach(i=>{
+      const dow = i.dateObj.toLocaleDateString('en-US',{weekday:'short'});
+      let line = `${i.date} (${dow})  ${fmtTime(i.startTime)}–${fmtTime(i.endTime)}  ${i.name}`;
+      if(i.location) line += `  @ ${i.location}`;
+      if(i.type==='Coverage') line += `  [Coverage]`;
+      if(i.note) line += ` — ${i.note}`;
+      lines.push(line);
+    });
+    lines.push('-'.repeat(40));
+    lines.push(`Total classes: ${instances.length}`);
+    lines.push(`Total hours: ${totalHours.toFixed(2)}`);
+    content = lines.join('\n');
+    filename = `coverage-${monthVal}${coveragesOnly?'-coverages':''}.txt`;
+    mime = 'text/plain';
+  }
+
+  lastExport = {content, filename, mime};
+  document.getElementById('exportOutput').style.display='block';
+  document.getElementById('exportOutput').textContent = content;
+  document.getElementById('exportDownloadRow').style.display='flex';
+}
+
+function durationHours(start, end){
+  const [sh,sm] = start.split(':').map(Number);
+  const [eh,em] = end.split(':').map(Number);
+  return ((eh*60+em) - (sh*60+sm)) / 60;
+}
+function csvEscape(v){
+  v = String(v);
+  if(v.includes(',') || v.includes('"') || v.includes('\n')){
+    return '"' + v.replace(/"/g,'""') + '"';
+  }
+  return v;
+}
+function downloadExport(){
+  if(!lastExport.content) return;
+  const blob = new Blob([lastExport.content], {type: lastExport.mime});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = lastExport.filename;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+function copyExport(){
+  if(!lastExport.content) return;
+  navigator.clipboard.writeText(lastExport.content).then(()=>toast('Copied to clipboard'));
+}
+
+/* =========================================================
+   PROFILE / IMPORT / EXPORT
+   ========================================================= */
+function renderProfile(){
+  document.getElementById('instructorName').value = data.profile.instructorName || '';
+  document.getElementById('defaultLocation').value = data.profile.defaultLocation || '';
+}
+function saveProfileField(){
+  data.profile.instructorName = document.getElementById('instructorName').value.trim();
+  data.profile.defaultLocation = document.getElementById('defaultLocation').value.trim();
+  persist();
+}
+function exportProfile(){
+  const blob = new Blob([JSON.stringify(data, null, 2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const name = (data.profile.instructorName || 'instructor').replace(/\s+/g,'-').toLowerCase();
+  a.href = url; a.download = `coverage-tracker-${name}-backup.json`;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  toast('Profile exported');
+}
+document.getElementById('fileImportInput').addEventListener('change', function(e){
+  const file = e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = function(ev){
+    try{
+      const imported = JSON.parse(ev.target.result);
+      if(!imported.recurringClasses || !imported.adHocClasses){
+        toast('Invalid profile file');
+        return;
+      }
+      if(!confirm('Import this profile? This will replace all current data on this device.')) return;
+      data = {
+        profile: imported.profile || {instructorName:'', defaultLocation:''},
+        recurringClasses: imported.recurringClasses || [],
+        adHocClasses: imported.adHocClasses || [],
+        overrides: imported.overrides || []
+      };
+      persist();
+      renderProfile(); renderWeek(); renderRecurring(); renderAdhocList();
+      toast('Profile imported');
+    }catch(err){
+      toast('Could not read file');
+    }
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+});
+function clearAllData(){
+  if(!confirm('This will permanently delete all classes, coverage history, and profile info on this device. Continue?')) return;
+  localStorage.removeItem(STORAGE_KEY);
+  data = loadData();
+  renderProfile(); renderWeek(); renderRecurring(); renderAdhocList();
+  toast('All data cleared');
+}
+
+/* =========================================================
+   INIT
+   ========================================================= */
+renderWeek();
+</script>
+</body>
+</html>
